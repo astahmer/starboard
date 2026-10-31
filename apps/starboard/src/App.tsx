@@ -34,6 +34,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MobileAddSourceButton, MobileCreateCollectionButton } from "@/components/mobile-workspace-actions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
 	Dialog,
@@ -550,8 +551,8 @@ function App() {
 					<div className="mt-8 space-y-1">
 						<p className="px-2 pb-2 text-xs font-medium text-muted-foreground">Library</p>
 						<SidebarButton active={!collectionFilter && providerFilter === "all" && view === "all"} icon={<Inbox className="size-4" />} label="All saves" count={entries.length} onClick={() => handleSelectLibraryView("all")} />
-						<SidebarButton active={!collectionFilter && providerFilter === "all" && view === "unread"} icon={<Sparkles className="size-4" />} label="Unread" count={unreadCount} onClick={() => handleSelectLibraryView("unread")} />
-						<SidebarButton active={!collectionFilter && providerFilter === "all" && view === "pinned"} icon={<Bookmark className="size-4" />} label="Pinned" count={pinnedCount} onClick={() => handleSelectLibraryView("pinned")} />
+						<SidebarButton active={!collectionFilter && view === "unread"} icon={<Sparkles className="size-4" />} label="Unread" count={unreadCount} onClick={() => handleSelectLibraryView("unread")} />
+						<SidebarButton active={!collectionFilter && view === "pinned"} icon={<Bookmark className="size-4" />} label="Pinned" count={pinnedCount} onClick={() => handleSelectLibraryView("pinned")} />
 					</div>
 					<div className="mt-8 space-y-1">
 						<div className="flex items-center justify-between px-2 pb-2">
@@ -597,6 +598,7 @@ function App() {
 							<span className="truncate text-foreground">{selectedCollection?.name ?? activeProvider?.name ?? (view === "unread" ? "Unread" : view === "pinned" ? "Pinned" : "All saves")}</span>
 						</div>
 						<div className="flex items-center gap-2">
+							<MobileAddSourceButton onClick={() => { setDialogError(null); setSourceDialogOpen(true); }} />
 							<Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => { setDialogError(null); setSourceDialogOpen(true); }}><Plus className="size-4" /> Add source</Button>
 							<Button variant="ghost" size="icon" className="size-9 sm:hidden" aria-label="Agent API tokens" onClick={() => void openApiTokenDialog()}><KeyRound className="size-4" /></Button>
 							<Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => void openApiTokenDialog()}><KeyRound className="size-4" /> Agent API</Button>
@@ -686,9 +688,10 @@ function App() {
 								<Button size="sm" variant={!collectionFilter && providerFilter === "all" ? "secondary" : "ghost"} aria-pressed={!collectionFilter && providerFilter === "all"} onClick={() => handleSelectProvider("all")}>All sources</Button>
 								{providers.map((provider) => <Button key={provider.id} size="sm" variant={!collectionFilter && providerFilter === provider.id ? "secondary" : "ghost"} aria-pressed={!collectionFilter && providerFilter === provider.id} onClick={() => handleSelectProvider(provider.id)}><ProviderIcon provider={provider} />{provider.name}</Button>)}
 							</nav>
-							{customCollections.length > 0 && <nav aria-label="Collections" className="flex gap-2 overflow-x-auto pb-1">
+							<nav aria-label="Collections" className="flex gap-2 overflow-x-auto pb-1">
 								{customCollections.map((collection) => <Button key={collection.id} size="sm" variant={collectionFilter === collection.id ? "secondary" : "ghost"} aria-pressed={collectionFilter === collection.id} onClick={() => handleSelectCollection(collection.id)}><CollectionIcon collection={collection} />{collection.name}</Button>)}
-							</nav>}
+								<MobileCreateCollectionButton onClick={() => { setDialogError(null); setCollectionDialogOpen(true); }} />
+							</nav>
 						</div>
 
 						<div className="mt-5 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -819,7 +822,7 @@ function App() {
 
 function SidebarButton({ active, icon, label, count, onClick, detail }: { active: boolean; icon: ReactNode; label: string; count: number; onClick: () => void; detail?: string }) {
 	return (
-		<button type="button" onClick={onClick} className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground", active && "bg-accent font-medium text-accent-foreground")}>
+		<button type="button" aria-pressed={active} onClick={onClick} className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground", active && "bg-accent font-medium text-accent-foreground")}>
 			<span className="text-muted-foreground">{icon}</span>
 			<span className="min-w-0 flex-1 truncate">{label}{detail && <span className="ml-1 text-xs font-normal text-muted-foreground">{detail}</span>}</span>
 			<span className="text-xs tabular-nums text-muted-foreground">{count.toLocaleString()}</span>
