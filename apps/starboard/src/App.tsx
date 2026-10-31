@@ -681,9 +681,14 @@ function App() {
 							</div>
 						</div>
 
-						<div className="mt-4 flex flex-wrap items-center gap-2 lg:hidden">
-							<Button size="sm" variant={providerFilter === "all" ? "secondary" : "ghost"} onClick={() => handleSelectProvider("all")}>All sources</Button>
-							{providers.map((provider) => <Button key={provider.id} size="sm" variant={providerFilter === provider.id ? "secondary" : "ghost"} onClick={() => handleSelectProvider(provider.id)}><ProviderIcon provider={provider} />{provider.name}</Button>)}
+						<div className="mt-4 space-y-2 lg:hidden">
+							<nav aria-label="Sources" className="flex gap-2 overflow-x-auto pb-1">
+								<Button size="sm" variant={!collectionFilter && providerFilter === "all" ? "secondary" : "ghost"} aria-pressed={!collectionFilter && providerFilter === "all"} onClick={() => handleSelectProvider("all")}>All sources</Button>
+								{providers.map((provider) => <Button key={provider.id} size="sm" variant={!collectionFilter && providerFilter === provider.id ? "secondary" : "ghost"} aria-pressed={!collectionFilter && providerFilter === provider.id} onClick={() => handleSelectProvider(provider.id)}><ProviderIcon provider={provider} />{provider.name}</Button>)}
+							</nav>
+							{customCollections.length > 0 && <nav aria-label="Collections" className="flex gap-2 overflow-x-auto pb-1">
+								{customCollections.map((collection) => <Button key={collection.id} size="sm" variant={collectionFilter === collection.id ? "secondary" : "ghost"} aria-pressed={collectionFilter === collection.id} onClick={() => handleSelectCollection(collection.id)}><CollectionIcon collection={collection} />{collection.name}</Button>)}
+							</nav>}
 						</div>
 
 						<div className="mt-5 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
