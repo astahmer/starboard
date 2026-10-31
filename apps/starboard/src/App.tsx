@@ -50,7 +50,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { z } from "zod";
 import { connectRemoteTangled, createRemoteApiToken, createRemoteCollection, fetchRemoteApiTokens, fetchRemoteEntryMetadata, fetchRemoteMe, fetchRemoteWorkspace, logoutRemote, markRemoteGithubStarsRead, patchRemoteEntry, providerAuthUrl, revokeRemoteApiToken, syncRemoteProvider } from "@/lib/api-client";
-import type { ApiTokenSummary, CreatedApiToken, EntryMetadataResponse, MeResponse, WorkspaceResponse } from "@/lib/api-contract";
+import { agentApiCurlExample, type ApiTokenSummary, type CreatedApiToken, type EntryMetadataResponse, type MeResponse, type WorkspaceResponse } from "@/lib/api-contract";
 import { downloadEntries } from "@/lib/export";
 import { collectionMatches, searchEntries } from "@/lib/search";
 import type { Collection, Entry, Provider } from "@/lib/types";
@@ -781,7 +781,7 @@ function App() {
 						<div className="rounded-lg border bg-muted/30 p-4 text-sm">
 							<p className="font-medium">API v1 · read only</p>
 							<p className="mt-1 text-muted-foreground">Tokens expire after one year. Store token in your agent’s secret settings. Each token is shown once and can be revoked here.</p>
-							<pre className="mt-3 overflow-x-auto rounded-md bg-background px-3 py-2 text-xs"><code>{`curl -H 'Authorization: Bearer $STARBOARD_API_TOKEN' \\\n  '${window.location.origin}/api/v1/entries?q=panda&sort=most-stars&minStars=100'`}</code></pre>
+							<pre className="mt-3 overflow-x-auto rounded-md bg-background px-3 py-2 text-xs"><code>{agentApiCurlExample(window.location.origin)}</code></pre>
 						</div>
 						{createdApiToken && <div className="space-y-3 rounded-lg border border-primary/50 bg-primary/5 p-4" role="status">
 							<p className="text-sm font-medium">Copy this token now. Starboard won’t show it again.</p>

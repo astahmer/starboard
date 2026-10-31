@@ -1,5 +1,7 @@
 import type { Automation, Collection, Entry, PluginManifest, Provider, RepositoryMetadataResponse, SearchMode } from "./types";
 
+export const agentApiCurlExample = (apiOrigin: string): string => `curl -H "Authorization: Bearer $STARBOARD_API_TOKEN" \\\n  '${apiOrigin}/api/v1/entries?q=panda&sort=most-stars&minStars=100'`;
+
 export const apiRoutes = {
 	health: "/api/health",
 	providers: "/api/providers",
