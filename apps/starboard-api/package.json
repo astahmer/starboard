@@ -12,15 +12,17 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@alchemy.run/cloudflare": "2.0.0-beta.84",
+		"@alchemy.run/domain": "2.0.0-beta.84",
 		"@modelcontextprotocol/server": "2.0.0",
 		"agents": "0.22.0",
-		"alchemy": "2.0.0-beta.79",
-		"effect": "4.0.0-rc.117",
+		"alchemy": "2.0.0-beta.84",
+		"effect": "4.0.5",
 		"zod": "4.5.4"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "5.20260908.1",
-		"@effect/platform-node": "4.0.0-rc.117",
+		"@effect/platform-node": "4.0.5",
 		"typescript": "7.0.2"
 	}
 }

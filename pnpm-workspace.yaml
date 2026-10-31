@@ -7,5 +7,10 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20260908.1'
 
+# Keep Effect's peer packages aligned with Alchemy beta.84's 4.0.x runtime.
+overrides:
+  '@effect/platform-node-shared': 4.0.5
+  '@effect/sql-d1': 4.0.5
+
 packages:
   - 'apps/*'
