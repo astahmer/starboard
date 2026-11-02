@@ -1,6 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { z } from "zod";
-import type { LatestCommit, RepositoryMetadata, RepositoryMetadataResponse } from "../../starboard/src/lib/types";
+import type { LatestCommit, RepositoryCommitStats, RepositoryMetadata, RepositoryMetadataResponse } from "../../starboard/src/lib/types";
 
 const freshnessWindowMs = 24 * 60 * 60 * 1000;
 const refreshLeaseMs = 2 * 60 * 1000;
@@ -20,6 +20,7 @@ const repositoryMetadataSchema = z.object({
 	repository: z.string(),
 	owner: z.string(),
 	pushedAt: z.string().nullable(),
+	createdAt: z.string().optional(),
 });
 
 const latestCommitSchema = z.object({
@@ -29,6 +30,12 @@ const latestCommitSchema = z.object({
 	committedAt: z.string().nullable(),
 });
 
+const commitStatsSchema = z.object({
+	count: z.number(),
+	firstCommittedAt: z.string().nullable(),
+	lastCommittedAt: z.string().nullable(),
+});
+
 interface RepositoryMetadataRow {
 	external_id: string;
 	is_public: number | null;
@@ -36,6 +43,7 @@ interface RepositoryMetadataRow {
 	metadata_fetched_at: string | null;
 	latest_commit_json: string | null;
 	latest_commit_fetched_at: string | null;
+	commit_stats_json: string | null;
 	refresh_token: string | null;
 	refresh_lease_until: string | null;
 }
@@ -104,19 +112,23 @@ export async function getRepositoryMetadataResponse(args: {
 	if (!row || row.is_public !== 1) return { refreshing: Boolean(row?.refresh_lease_until && Date.parse(row.refresh_lease_until) > (args.now ?? Date.now())) };
 	let metadata: RepositoryMetadata | undefined;
 	let latestCommit: LatestCommit | null | undefined;
+	let commitStats: RepositoryCommitStats | undefined;
 	const now = args.now ?? Date.now();
 	const metadataFresh = isFresh(row.metadata_fetched_at, now);
 	const latestCommitFresh = isFresh(row.latest_commit_fetched_at, now);
 	try {
 		metadata = metadataFresh ? parseJson(row.metadata_json, repositoryMetadataSchema) : undefined;
 		latestCommit = latestCommitFresh && row.latest_commit_json ? parseJson(row.latest_commit_json, latestCommitSchema) ?? null : undefined;
+		commitStats = latestCommitFresh ? parseJson(row.commit_stats_json, commitStatsSchema) : undefined;
 	} catch {
 		metadata = undefined;
 		latestCommit = undefined;
+		commitStats = undefined;
 	}
 	return {
 		metadata,
 		latestCommit,
+		commitStats,
 		metadataFetchedAt: metadataFresh ? row.metadata_fetched_at ?? undefined : undefined,
 		latestCommitFetchedAt: latestCommitFresh ? row.latest_commit_fetched_at ?? undefined : undefined,
 		refreshing: Boolean(row.refresh_lease_until && Date.parse(row.refresh_lease_until) > now),
@@ -160,6 +172,7 @@ export async function saveRepositoryMetadataRefresh(args: {
 	metadata?: RepositoryMetadata;
 	isPublic: boolean;
 	latestCommit?: LatestCommit | null;
+	commitStats?: RepositoryCommitStats;
 	fetchedAt: string;
 }): Promise<void> {
 	if (!args.isPublic) {
@@ -173,6 +186,7 @@ export async function saveRepositoryMetadataRefresh(args: {
 			metadata_fetched_at = CASE WHEN ?1 IS NULL THEN metadata_fetched_at ELSE ?2 END,
 			latest_commit_json = CASE WHEN ?3 = 1 THEN ?4 ELSE latest_commit_json END,
 			latest_commit_fetched_at = CASE WHEN ?3 = 1 THEN ?2 ELSE latest_commit_fetched_at END,
+			commit_stats_json = CASE WHEN ?3 = 1 THEN ?7 ELSE commit_stats_json END,
 			refresh_token = NULL,
 			refresh_lease_until = NULL
 		WHERE external_id = ?5 AND refresh_token = ?6`,
@@ -183,6 +197,7 @@ export async function saveRepositoryMetadataRefresh(args: {
 		args.latestCommit ? JSON.stringify(args.latestCommit) : null,
 		args.externalId,
 		args.token,
+		args.commitStats ? JSON.stringify(args.commitStats) : null,
 	).run();
 }
 

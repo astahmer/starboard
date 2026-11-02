@@ -272,7 +272,7 @@ async function refreshRepositoryMetadataForEntry(env: WorkerEnv, accountId: stri
 	if (!adapter?.refreshRepository) return undefined;
 	let cached = await getRepositoryMetadataResponse({ db: env.DB, externalId: entry.externalId });
 	const includeMetadata = !isRepositoryMetadataFresh(cached.metadataFetchedAt);
-	const includeLatestCommit = !isRepositoryMetadataFresh(cached.latestCommitFetchedAt);
+	const includeLatestCommit = !isRepositoryMetadataFresh(cached.latestCommitFetchedAt) || !cached.commitStats;
 	if ((!includeMetadata && !includeLatestCommit) || !provider.connected) return cached;
 	let accessToken: string | undefined;
 	try {
@@ -305,6 +305,7 @@ async function refreshRepositoryMetadataForEntry(env: WorkerEnv, accountId: stri
 			metadata: result.metadata,
 			isPublic: result.isPublic ?? true,
 			latestCommit: result.latestCommit,
+			commitStats: result.commitStats,
 			fetchedAt,
 		});
 		if (result.isPublic === false) return { metadata: result.metadata, metadataFetchedAt: fetchedAt, refreshing: false };

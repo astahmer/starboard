@@ -1,4 +1,4 @@
-import type { Entry, LatestCommit, Provider, RepositoryMetadata } from "../../../starboard/src/lib/types";
+import type { Entry, LatestCommit, Provider, RepositoryCommitStats, RepositoryMetadata } from "../../../starboard/src/lib/types";
 import { z } from "zod";
 import type { ProviderSyncContext, ProviderSyncPage, RemoteProviderAdapter, RepositoryRefreshContext } from "./types";
 import { parseLastLink, parseNextLink, ProviderSyncError, readProviderJson, stableProviderEntryId } from "./types";
@@ -18,6 +18,7 @@ const githubRepositorySchema = z.object({
 	forks_count: z.number(),
 	open_issues_count: z.number().optional(),
 	topics: z.array(z.string()).optional(),
+	created_at: z.string().optional(),
 	updated_at: z.string(),
 	pushed_at: z.string().nullable().optional(),
 });
@@ -44,6 +45,7 @@ interface GitHubRepo {
 	forks_count: number;
 	open_issues_count?: number;
 	topics?: string[];
+	created_at?: string;
 	updated_at: string;
 	pushed_at?: string | null;
 	private?: boolean;
@@ -103,6 +105,7 @@ function metadataFromRepo(repo: GitHubRepo): RepositoryMetadata {
 		repository: repository ?? repo.name,
 		owner: owner ?? repo.owner?.login ?? "",
 		pushedAt: repo.pushed_at ?? null,
+		createdAt: repo.created_at,
 	};
 }
 
@@ -165,7 +168,9 @@ async function refreshRepository({ env, accessToken, externalId, fullName, inclu
 	const repositoryParts = repoName.split("/");
 	if (repositoryParts.length !== 2 || repositoryParts.some((part) => !part)) throw new ProviderSyncError("GitHub repository name is invalid");
 	const [owner, repository] = repositoryParts;
-	const response = await fetch(`${apiBase}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/commits?per_page=1`, { headers: githubHeaders(accessToken, "application/vnd.github+json") });
+	const commitsPath = `${apiBase}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/commits`;
+	const response = await fetch(`${commitsPath}?per_page=1`, { headers: githubHeaders(accessToken, "application/vnd.github+json") });
+	if (response.status === 409) return { metadata: details, isPublic, latestCommit: null, commitStats: { count: 0, firstCommittedAt: null, lastCommittedAt: null } };
 	const payload = githubCommitListSchema.safeParse(await readProviderJson<unknown>(response, "GitHub"));
 	if (!payload.success) throw new ProviderSyncError("GitHub returned invalid commit metadata");
 	const commit = payload.data[0];
@@ -175,7 +180,34 @@ async function refreshRepository({ env, accessToken, externalId, fullName, inclu
 		url: commit.html_url,
 		committedAt: commit.commit.author?.date ?? commit.commit.committer?.date ?? null,
 	} : null;
-	return { metadata: details, isPublic, latestCommit };
+	const commitCount = pageFromLink(parseLastLink(response.headers.get("link"))) ?? payload.data.length;
+	const commitStats: RepositoryCommitStats = {
+		count: commitCount,
+		firstCommittedAt: commitCount <= 1 ? latestCommit?.committedAt ?? null : await firstCommitDate(apiBase, commitsPath, commitCount, accessToken),
+		lastCommittedAt: latestCommit?.committedAt ?? null,
+	};
+	return { metadata: details, isPublic, latestCommit, commitStats };
+}
+
+function pageFromLink(value: string | undefined): number | undefined {
+	if (!value) return undefined;
+	try {
+		const page = Number(new URL(value).searchParams.get("page"));
+		return Number.isSafeInteger(page) && page > 0 ? page : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+async function firstCommitDate(apiBase: string, commitsPath: string, commitCount: number, accessToken: string): Promise<string | null> {
+	try {
+		const response = await fetch(`${commitsPath}?per_page=1&page=${commitCount}`, { headers: githubHeaders(accessToken, "application/vnd.github+json") });
+		const payload = githubCommitListSchema.safeParse(await readProviderJson<unknown>(response, "GitHub"));
+		const commit = payload.success ? payload.data[0] : undefined;
+		return commit?.commit.author?.date ?? commit?.commit.committer?.date ?? null;
+	} catch {
+		return null;
+	}
 }
 
 function githubHeaders(accessToken: string, accept = "application/vnd.github.star+json"): HeadersInit {

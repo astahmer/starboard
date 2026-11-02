@@ -15,6 +15,7 @@ export interface RepositoryMetadata {
 	url: string;
 	author: string;
 	authorHandle: string;
+	createdAt?: string;
 	updatedAt: string;
 	language?: string;
 	stars: number;
@@ -33,9 +34,16 @@ export interface LatestCommit {
 	committedAt: string | null;
 }
 
+export interface RepositoryCommitStats {
+	count: number;
+	firstCommittedAt: string | null;
+	lastCommittedAt: string | null;
+}
+
 export interface RepositoryMetadataResponse {
 	metadata?: RepositoryMetadata;
 	latestCommit?: LatestCommit | null;
+	commitStats?: RepositoryCommitStats;
 	metadataFetchedAt?: string;
 	latestCommitFetchedAt?: string;
 	refreshing: boolean;

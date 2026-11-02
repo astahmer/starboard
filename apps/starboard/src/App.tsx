@@ -831,6 +831,7 @@ function SidebarButton({ active, icon, label, count, onClick, detail }: { active
 }
 
 function RepositoryRow({ entry, selected, saving, onSelect, onTogglePinned }: { entry: Entry; selected: boolean; saving: boolean; onSelect: () => void; onTogglePinned: () => void }) {
+	const pushedAt = typeof entry.fields?.pushedAt === "string" ? entry.fields.pushedAt : undefined;
 	return (
 		<div className={cn("flex min-w-0 items-center gap-3 px-2 py-2.5 transition-colors sm:px-3", selected && "bg-card", "hover:bg-card/70")}>
 			<button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
@@ -850,6 +851,8 @@ function RepositoryRow({ entry, selected, saving, onSelect, onTogglePinned }: { 
 			<div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
 				<span className="inline-flex items-center gap-1.5 tabular-nums" aria-label={entry.stars === undefined ? "Repository popularity unavailable" : `${entry.stars.toLocaleString()} GitHub stars on ${entry.title}`}><Star className="size-3.5" />{formatNumber(entry.stars)}</span>
 				{entry.language && <span className="hidden max-w-24 truncate sm:inline" title={entry.language}>{entry.language}</span>}
+				{pushedAt && <span className="hidden items-center gap-1 lg:inline-flex" title={`Last push ${formatDate(pushedAt)}`}><Clock3 className="size-3.5" />{formatRelative(pushedAt)}</span>}
+				<a href={entry.url} target="_blank" rel="noreferrer" aria-label={`Open ${entry.title} on GitHub`} title="Open on GitHub" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground"><ArrowUpRight className="size-4" /></a>
 				<Button variant="ghost" size="icon" className="size-8" aria-label={entry.isPinned ? "Unpin repository" : "Pin repository"} aria-pressed={entry.isPinned} onClick={onTogglePinned} disabled={saving}>
 					{entry.isPinned ? <BookmarkCheck className="size-4 text-primary" /> : <Bookmark className="size-4" />}
 				</Button>
@@ -955,7 +958,9 @@ function RepositoryDetails({ entry, saving, onToggleRead, onTogglePinned }: { en
 		};
 	}, [entry.id, supportsGithubMetadata]);
 	const metadata = repositoryMetadata?.metadata;
+	const commitStats = repositoryMetadata?.commitStats;
 	const lastActivity = metadata?.pushedAt ?? (typeof entry.fields?.pushedAt === "string" ? entry.fields.pushedAt : undefined);
+	const repositoryUrl = metadata?.url ?? entry.url;
 	return (
 		<Card className="overflow-hidden shadow-sm">
 			<CardHeader className="gap-4 pb-4">
@@ -964,7 +969,7 @@ function RepositoryDetails({ entry, saving, onToggleRead, onTogglePinned }: { en
 					<Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">GitHub</Badge>
 				</div>
 				<div className="min-w-0 space-y-1.5">
-					<CardTitle className="break-words text-xl tracking-tight">{metadata?.title ?? entry.title}</CardTitle>
+					<CardTitle className="break-words text-xl tracking-tight"><a href={repositoryUrl} target="_blank" rel="noreferrer" className="inline-flex items-start gap-1.5 hover:underline">{metadata?.title ?? entry.title}<ArrowUpRight className="mt-1 size-4 shrink-0 text-muted-foreground" /></a></CardTitle>
 					<CardDescription>{metadata?.authorHandle ?? entry.authorHandle}</CardDescription>
 				</div>
 			</CardHeader>
@@ -972,14 +977,22 @@ function RepositoryDetails({ entry, saving, onToggleRead, onTogglePinned }: { en
 				<p className="text-sm leading-6 text-muted-foreground">{metadata?.summary ?? entry.summary}</p>
 				<div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm">
 					<div><p className="text-xs text-muted-foreground">Repository stars</p><p className="mt-1 flex items-center gap-1.5 font-medium"><Star className="size-3.5" />{metadata?.stars.toLocaleString() ?? entry.stars?.toLocaleString() ?? "—"}</p></div>
+					<div><p className="text-xs text-muted-foreground">Forks</p><p className="mt-1 font-medium">{metadata?.forks.toLocaleString() ?? entry.forks?.toLocaleString() ?? "—"}</p></div>
 					<div><p className="text-xs text-muted-foreground">Language</p><p className="mt-1 font-medium">{metadata?.language ?? entry.language ?? "Not specified"}</p></div>
+					<div><p className="text-xs text-muted-foreground">Open issues</p><p className="mt-1 font-medium">{metadata?.comments?.toLocaleString() ?? entry.comments?.toLocaleString() ?? "—"}</p></div>
+					{supportsGithubMetadata && <>
+						<div><p className="text-xs text-muted-foreground">Repository created</p><p className="mt-1 font-medium">{metadata?.createdAt ? formatDate(metadata.createdAt) : "—"}</p></div>
+						<div><p className="text-xs text-muted-foreground">Commits</p><p className="mt-1 font-medium">{commitStats ? commitStats.count.toLocaleString() : "—"}</p></div>
+						<div><p className="text-xs text-muted-foreground">First commit</p><p className="mt-1 font-medium">{commitStats?.firstCommittedAt ? formatDate(commitStats.firstCommittedAt) : "—"}</p></div>
+						<div><p className="text-xs text-muted-foreground">Last commit</p><p className="mt-1 font-medium">{commitStats?.lastCommittedAt ? formatRelative(commitStats.lastCommittedAt) : "—"}</p></div>
+					</>}
 					<div><p className="text-xs text-muted-foreground">Starred by you</p><p className="mt-1 font-medium">{formatDate(entry.starredAt)}</p></div>
-					<div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{formatRelative(metadata?.updatedAt ?? entry.updatedAt)}</p></div>
 					<div><p className="text-xs text-muted-foreground">Last activity</p><p className="mt-1 font-medium">{lastActivity ? formatRelative(lastActivity) : "Not available"}</p></div>
 				</div>
 				{supportsGithubMetadata && <div className="rounded-lg border p-3">
 					<p className="text-xs font-medium text-muted-foreground">Latest commit</p>
 					{repositoryMetadata?.latestCommit ? <a className="mt-1 block text-sm font-medium hover:underline" href={repositoryMetadata.latestCommit.url} target="_blank" rel="noreferrer">{repositoryMetadata.latestCommit.message.split("\n")[0]}<span className="ml-2 text-xs font-normal text-muted-foreground">{repositoryMetadata.latestCommit.committedAt ? formatRelative(repositoryMetadata.latestCommit.committedAt) : "date unavailable"}</span></a> : repositoryMetadata?.latestCommitFetchedAt ? <p className="mt-1 text-sm text-muted-foreground">No commits found.</p> : repositoryMetadata?.refreshing || !repositoryMetadata ? <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-3.5 animate-spin" /> Fetching shared repository details…</p> : <p className="mt-1 text-sm text-muted-foreground">Latest commit is unavailable right now.</p>}
+					{commitStats && commitStats.count > 0 && <p className="mt-2 text-xs text-muted-foreground">{commitStats.count.toLocaleString()} {commitStats.count === 1 ? "commit" : "commits"}{commitStats.firstCommittedAt ? ` · first commit ${formatDate(commitStats.firstCommittedAt)}` : ""}</p>}
 				</div>}
 				{entry.tags.length > 0 && <div className="flex flex-wrap gap-1.5">{entry.tags.map((tag) => <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>)}</div>}
 				<div className="flex flex-wrap gap-2">

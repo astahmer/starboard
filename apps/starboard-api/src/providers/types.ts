@@ -28,6 +28,7 @@ export interface RepositoryRefreshResult {
 	metadata?: RepositoryMetadata;
 	isPublic?: boolean;
 	latestCommit?: import("../../../starboard/src/lib/types").LatestCommit | null;
+	commitStats?: import("../../../starboard/src/lib/types").RepositoryCommitStats;
 }
 
 export interface ProviderSnapshot {
