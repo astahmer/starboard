@@ -780,20 +780,20 @@ function App() {
 						<DialogTitle>Agent API access</DialogTitle>
 						<DialogDescription>Create read-only tokens so agents can search and read your Starboard library.</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-4">
+					<div className="min-w-0 space-y-4">
 						<div className="rounded-lg border bg-muted/30 p-4 text-sm">
 							<p className="font-medium">API v1 · read only</p>
 							<p className="mt-1 text-muted-foreground">Tokens expire after one year. Store token in your agent’s secret settings. Each token is shown once and can be revoked here.</p>
-							<pre className="mt-3 overflow-x-auto rounded-md bg-background px-3 py-2 text-xs"><code>{agentApiCurlExample(window.location.origin)}</code></pre>
+							<pre className="mt-3 max-w-full whitespace-pre-wrap break-all rounded-md bg-background px-3 py-2 text-xs"><code>{agentApiCurlExample(window.location.origin)}</code></pre>
 						</div>
 						{createdApiToken && <div className="space-y-3 rounded-lg border border-primary/50 bg-primary/5 p-4" role="status">
 							<p className="text-sm font-medium">Copy this token now. Starboard won’t show it again.</p>
 							<code className="block max-h-24 overflow-auto break-all rounded-md bg-background p-3 font-mono text-xs">{createdApiToken.token}</code>
 							<Button size="sm" variant="outline" onClick={() => void copyCreatedApiToken()}>{apiTokenCopied ? <Check className="size-4" /> : <Copy className="size-4" />}{apiTokenCopied ? "Copied" : "Copy token"}</Button>
 						</div>}
-						<form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => void createApiToken(event)}>
-							<Input value={apiTokenName} onChange={(event) => setApiTokenName(event.target.value)} placeholder="Token name, e.g. Claude Desktop" aria-label="API token name" maxLength={60} />
-							<Button type="submit" disabled={apiTokenBusy === "create"}>{apiTokenBusy === "create" && <LoaderCircle className="size-4 animate-spin" />}Create token</Button>
+						<form className="flex min-w-0 flex-col gap-2 sm:flex-row" onSubmit={(event) => void createApiToken(event)}>
+							<Input className="min-w-0 flex-1" value={apiTokenName} onChange={(event) => setApiTokenName(event.target.value)} placeholder="Token name, e.g. Claude Desktop" aria-label="API token name" maxLength={60} />
+							<Button className="shrink-0" type="submit" disabled={apiTokenBusy === "create"}>{apiTokenBusy === "create" && <LoaderCircle className="size-4 animate-spin" />}Create token</Button>
 						</form>
 						{apiTokenError && <p role="alert" className="text-sm text-destructive">{apiTokenError}</p>}
 						<div className="space-y-2">
