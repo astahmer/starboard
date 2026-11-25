@@ -205,6 +205,7 @@ export interface AgentEntryFilters {
 	view?: "all" | "unread" | "pinned";
 	language?: string;
 	minStars?: number;
+	starredAfter?: string;
 	sort: "most-stars" | "recently-pushed" | "recently-starred" | "name";
 	limit: number;
 	offset: number;
@@ -241,6 +242,10 @@ export async function listAgentEntries(db: D1Database, accountId: string, filter
 	if (filters.minStars !== undefined) {
 		conditions.push(`${metadataStars} >= ?`);
 		bindings.push(filters.minStars);
+	}
+	if (filters.starredAfter) {
+		conditions.push("entries.starred_at >= ?");
+		bindings.push(filters.starredAfter);
 	}
 	if (filters.query) {
 		const escapedQuery = `%${filters.query.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;

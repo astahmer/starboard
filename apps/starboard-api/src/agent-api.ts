@@ -25,6 +25,7 @@ export const agentApiDocumentation = {
 		view: "all, unread, or pinned. Defaults to all.",
 		language: "Exact language match.",
 		minStars: "Minimum repository star count.",
+		starredAfter: "ISO 8601 timestamp (with Z or an offset). Returns only entries starred at or after it; combine with sort=recently-starred to poll new saves.",
 		sort: "most-stars, recently-pushed, recently-starred, or name. Defaults to recently-starred.",
 		page: "One-based page number. Defaults to 1.",
 		limit: "Page size from 1 to 100. Defaults to 50.",
@@ -40,11 +41,12 @@ const agentEntryQuerySchema = z.object({
 	language: z.string().trim().min(1).max(100).optional(),
 	minStars: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(2_147_483_647)).optional(),
 	sort: z.enum(["most-stars", "recently-pushed", "recently-starred", "name"]).default("recently-starred"),
+	starredAfter: z.iso.datetime({ offset: true }).optional(),
 	page: z.coerce.number().int().min(1).max(100_000).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 }).strict();
 
-const allowedEntryParams = new Set(["q", "providerId", "view", "language", "minStars", "sort", "page", "limit"]);
+const allowedEntryParams = new Set(["q", "providerId", "view", "language", "minStars", "starredAfter", "sort", "page", "limit"]);
 
 const publicAgentEntry = (entry: Entry) => ({
 	id: entry.id,
@@ -94,6 +96,7 @@ export async function handleAgentApi(request: Request, env: WorkerEnv, accountId
 			view: url.searchParams.get("view") ?? undefined,
 			language: url.searchParams.get("language") ?? undefined,
 			minStars: url.searchParams.get("minStars") ?? undefined,
+			starredAfter: url.searchParams.get("starredAfter") ?? undefined,
 			sort: url.searchParams.get("sort") ?? undefined,
 			page: url.searchParams.get("page") ?? undefined,
 			limit: url.searchParams.get("limit") ?? undefined,
@@ -107,6 +110,7 @@ export async function handleAgentApi(request: Request, env: WorkerEnv, accountId
 			view: parsedQuery.data.view,
 			language: parsedQuery.data.language,
 			minStars: parsedQuery.data.minStars,
+			starredAfter: parsedQuery.data.starredAfter ? new Date(parsedQuery.data.starredAfter).toISOString() : undefined,
 			sort: parsedQuery.data.sort,
 			limit,
 			offset: (page - 1) * limit,
