@@ -9,6 +9,7 @@ dist/
 .wrangler/
 *.sqlite
 *.sqlite3
+*.tsbuildinfo
 .DS_Store
 result
 result-*
