@@ -41,7 +41,9 @@ Alchemy environment. Register
 `<APP_URL>/api/auth/github/callback` as a GitHub App callback and grant only
 the user `Starring: read` permission. Set both origins to the deployed site's
 URL. Use `pnpm site:plan` to preview and `pnpm site:deploy` to deploy the
-combined app.
+combined app. Both refuse to run while any of those values is missing, so a
+deploy without the auth configuration fails instead of blanking the Worker's
+auth env.
 
 ## Implemented boundary
 
